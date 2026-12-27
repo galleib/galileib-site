@@ -1,0 +1,661 @@
+<!doctype html>
+<html lang="he">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>תרגול נשימה</title>
+
+<style>
+/* ** CSS כללי ** */
+:root{
+  --bg:#f4efeb;
+  --line:#a8bfbf; 
+  --accent:#6fa0d1; 
+  --muted:#6c7a80; 
+  --btn-bg:rgba(0,0,0,0.06); 
+  --panel:#ffffff; 
+  --shadow:0 6px 18px rgba(20,30,50,0.08); 
+}
+
+html,body{margin:0;height:100%;background:var(--bg);font-family:system-ui;direction:rtl}
+.wrap{height:100%;display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
+.card{width:100%;max-width:380px;height:100%;min-height:300px;background:#fff;border-radius:18px;box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;padding:14px;box-sizing:border-box;position:relative}
+
+/* BPM Top */
+.bpm-circle{
+  position:absolute;
+  top:14px; right:14px; 
+  width:64px;height:64px;border-radius:50%;
+  background:var(--btn-bg);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  color:var(--line) !important; 
+  border:1px solid rgba(0,0,0,0.06);
+  user-select:none;
+  box-shadow:0 4px 12px rgba(0,0,0,0.05);
+}
+.bpm-circle span:first-child{
+    font-size:14px; 
+    font-weight:600;
+    margin-bottom:0; 
+    order:2;
+    transform: translateY(-2px); 
+} 
+.bpm-circle span:last-child{
+    font-size:28px; 
+    font-weight:700; 
+    order:1;
+    line-height: 1;
+    transform: translateY(2px); 
+} 
+
+.top-space{width:100%;height:54px}
+
+/* visual area - פרופורציות קבועות */
+.stage{flex:1;display:flex;align-items:center;justify-content:center;width:100%}
+.vis{
+  width:72%;
+  max-width:240px; 
+  height:auto; 
+  aspect-ratio: 1 / 1.6; /* יחס קבוע: רוחב 1 לגובה 1.6 */
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+svg{width:100%;height:100%;max-height:420px}
+
+/* timer */
+.timer{
+  font-size:22px;color:var(--muted);margin-top:6px;cursor:pointer;user-select:none;
+  padding:6px 12px;border-radius:12px;background:transparent;
+  font-weight:600; 
+}
+
+/* bottom buttons */
+.footer{display:flex;justify-content:space-between;width:100%;padding:14px 8px;box-sizing:border-box}
+.bottom-btn{
+  width:64px;height:64px;border-radius:50%;
+  background:var(--btn-bg);
+  border:1px solid rgba(0,0,0,0.06);
+  display:flex;
+  align-items:center; 
+  justify-content:center; 
+  font-size:26px;
+  color:var(--line) !important; 
+  cursor:pointer;
+  box-shadow:0 4px 12px rgba(0,0,0,0.05);
+  transition:transform 0.1s;
+  padding: 0; 
+  font-family: 'Segoe UI Symbol', 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif !important;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ** תיקון קריטי לסגנון כפתורים במובייל (active/focus) ** */
+.bottom-btn:active, .bottom-btn:focus, #volumeBtn:active, #volumeBtn:focus, #settingsBtn:active, #settingsBtn:focus {
+    color: var(--line) !important; 
+    background: var(--btn-bg) !important; 
+    outline: none; 
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05); 
+}
+.bottom-btn:active{transform:scale(.96)}
+
+
+/* ** תיקון יישור ומסגור לכפתור ההפעלה/עצירה ** */
+#timerBtn {
+    line-height: 1; 
+    text-align: center;
+    display: flex; 
+    align-items: center;
+    justify-content: center;
+}
+
+/* הגדרת גודל ספציפית לאייקון הפעלה (משולש) - יישור אופטי סופי */
+#timerBtn[data-icon="play"] {
+    font-size: 26px !important; 
+    transform: translate(-1.5px, 0px); 
+}
+/* הגדרת גודל ספציפית לאייקון עצירה (ריבוע קטן) */
+#timerBtn[data-icon="pause"] {
+    font-size: 18px !important; 
+    transform: translateY(-1px); 
+    font-family: 'Segoe UI Symbol', 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif !important; 
+}
+
+/* ** סגנונות ל-SVG (ווליום והגדרות) ** */
+#volumeBtn svg, #settingsBtn svg {
+    width: 28px; 
+    height: 28px;
+    stroke: var(--line); 
+    fill: none; 
+}
+#volumeBtn svg path, #volumeBtn svg polygon, #settingsBtn svg circle, #settingsBtn svg path {
+    stroke: var(--line) !important; 
+}
+
+
+/* ** חלונות קופצים (Overlays) ** */
+.overlay{
+  position:absolute; 
+  top:0; left:0; right:0; bottom:0;
+  display:none;
+  align-items:center;justify-content:center;
+  background:transparent; 
+  z-index:99;
+}
+
+#settingsOverlay { 
+    background:rgba(255,255,255,0.8); 
+    backdrop-filter:blur(2px);
+} 
+
+.panel{
+  background:#fff;border-radius:14px;padding:14px;
+  width:340px;max-width:90vw;
+  box-shadow:0 8px 26px rgba(0,0,0,0.15);
+}
+
+.row{display:flex;justify-content:space-between;align-items:center;margin:8px 0}
+.row label{width:50%;text-align:right;font-size:14px}
+
+/* ** תיקון עיצובי (V36): ודא שהאלמנטים בצד שמאל מיושרים ומוצבים נכון ** */
+.row input, .row select{
+    width:45%; /* רוחב יחסי */
+    padding:10px;
+    border-radius:10px;
+    border:1px solid rgba(0,0,0,0.1);
+    text-align:right; /* שינוי קריטי: יישור הטקסט בתוך השדה לימין */
+}
+/* ** סיום תיקון עיצובי ** */
+
+/* ** ודא שהכפתורים מיושרים לימין (RTL) ** */
+.actions{display:flex;justify-content:flex-end;gap:8px}
+.btn{padding:8px 12px;border-radius:10px;border:0;cursor:pointer}
+.btn.save{background:var(--accent);color:white}
+.btn.cancel{background:var(--btn-bg)}
+
+
+/* ** מיקום פאנל הווליום מעל כפתור הווליום (שמאל) ** */
+
+.vol-panel{
+    width:50px; 
+    text-align:center;
+    padding: 10px 5px;
+    position: absolute; 
+    bottom: 84px; 
+    left: 28px; 
+    right: auto;
+}
+
+/* צבע הקו של מחוון הווליום */
+#volSlider {
+    appearance: slider-vertical; 
+    -webkit-appearance: slider-vertical;
+    writing-mode: bt-lr; 
+    width: 8px; 
+    height: 120px; 
+    margin: 15px auto;
+    background: var(--line); 
+}
+#volSlider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--accent); 
+    cursor: pointer;
+}
+</style>
+<link rel="canonical" href="https://www.galileib.com/hrv-app.html">
+<script>if(/\.pages\.dev$/.test(location.hostname))location.replace("https://www.galileib.com"+location.pathname+location.search+location.hash)</script>
+<meta property="og:type" content="website"><meta property="og:locale" content="he_IL"><meta property="og:site_name" content="הקליניקה לנוירופידבק וביופידבק">
+<meta property="og:title" content="תרגול נשימה"><meta property="og:description" content="תרגול נשימה"><meta property="og:url" content="https://www.galileib.com/hrv-app.html"><meta property="og:image" content="https://www.galileib.com/og.jpg">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="תרגול נשימה"><meta name="twitter:description" content="תרגול נשימה"><meta name="twitter:image" content="https://www.galileib.com/og.jpg">
+<link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="icon" type="image/png" sizes="512x512" href="favicon-512.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"></head>
+
+<body>
+<div class="wrap">
+  <div class="card">
+
+    <div class="bpm-circle" id="bpmCircle">
+      <span id="bpmText">bpm</span>
+      <span id="bpmNumber">6</span>
+    </div>
+
+    <div class="top-space"></div>
+
+    <div class="stage">
+      <div class="vis">
+        <svg viewBox="0 0 100 360"> 
+          <line id="vline" x1="50" y1="80" x2="50" y2="320"
+              stroke="var(--line)" stroke-width="4" stroke-linecap="round"/>
+          <circle id="dot" cx="50" cy="320" r="7" fill="var(--accent)"/>
+        </svg>
+      </div>
+    </div>
+
+    <div id="timer" class="timer"></div>
+
+    <div class="footer">
+      <button id="settingsBtn" class="bottom-btn">
+        <svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1h.09a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09z"></path>
+        </svg>
+      </button>
+      <button id="timerBtn" class="bottom-btn"▶︎</button> 
+      <button id="volumeBtn" class="bottom-btn">
+        <svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+        </svg>
+      </button>
+    </div>
+
+    <div id="settingsOverlay" class="overlay">
+      <div class="panel">
+        <h4 style="margin:0 0 10px;text-align:right">הגדרות</h4>
+        
+        <div class="row"><label>BPM נוכחי (מחושב)</label><input id="currentBPMDisplay" type="text" readonly style="color: var(--line); font-weight: bold;"></div>
+
+        <div class="row"><label>זמן (דקות)</label><input id="duration" type="number" min="1" max="120"></div>
+
+        <div class="row" style="margin-top: 15px;">
+            <label>מצב הגדרה</label>
+            <select id="modeSelector">
+                <option value="manual">ידני (שנ')</option>
+                <option value="auto">אוטומטי (BPM)</option>
+            </select>
+        </div>
+
+        <div class="row bpm-input-row"><label>BPM רצוי</label><input id="desiredBPM" type="number" step="0.5" min="2" max="15"></div>
+        
+        <div class="manual-input-row">
+            <div class="row"><label>שאיפה (שנ')</label><input id="inhale" type="number" step="0.5"></div>
+            <div class="row"><label>הפסקה 1 (שנ')</label><input id="hold1" type="number" step="0.5"></div>
+            <div class="row"><label>נשיפה (שנ')</label><input id="exhale" type="number" step="0.5"></div>
+            <div class="row"><label>הפסקה 2 (שנ')</label><input id="hold2" type="number" step="0.5"></div>
+        </div>
+        
+        <div class="actions">
+          <button class="btn cancel" id="cancelSettings">ביטול</button>
+          <button class="btn save" id="saveSettings">שמור</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="volumeOverlay" class="overlay"> 
+      <div class="panel vol-panel">
+        <h4 style="margin:0 0 10px;text-align:center">ווליום</h4>
+        <input id="volSlider" type="range" min="0" max="1" step="0.01">
+        <div class="actions">
+          <button class="btn cancel" id="closeVol">סגור</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ========= CONFIG / ELEMENTS ========= */
+const KEY = "breath_cfg_v36"; // מפתח מעודכן לגרסה עם תיקון עיצובי מתקדם
+const defaults = { 
+    inhale: 3.6, hold1: 0.5, exhale: 5.4, hold2: 0.5, 
+    duration: 5, volume: 0.7, mode: 'auto', desiredBPM: 6.0 
+};
+let cfg = loadCfg();
+let totalDurationMs = cfg.duration * 60000; 
+
+const dot = document.getElementById("dot");
+const bpmNumber = document.getElementById("bpmNumber");
+const timer = document.getElementById("timer");
+const timerBtn = document.getElementById("timerBtn");
+const settingsOverlay = document.getElementById("settingsOverlay");
+const settingsBtn = document.getElementById("settingsBtn");
+const saveSettings = document.getElementById("saveSettings");
+const cancelSettings = document.getElementById("cancelSettings");
+const inhaleInput = document.getElementById("inhale");
+const hold1Input = document.getElementById("hold1");
+const exhaleInput = document.getElementById("exhale");
+const hold2Input = document.getElementById("hold2");
+const durationInput = document.getElementById("duration");
+const modeSelector = document.getElementById("modeSelector");
+const desiredBPMInput = document.getElementById("desiredBPM");
+const currentBPMDisplay = document.getElementById("currentBPMDisplay");
+const manualRows = document.querySelector(".manual-input-row").querySelectorAll(".row");
+const autoRows = document.querySelectorAll(".bpm-input-row");
+const volumeOverlay = document.getElementById("volumeOverlay");
+const volumeBtn = document.getElementById("volumeBtn");
+const volSlider = document.getElementById("volSlider");
+const closeVol = document.getElementById("closeVol");
+
+
+/* ========= AUDIO / BPM / SAVE/LOAD ========= */
+let ctx = null, gain = null;
+function ensureAudio(){
+    if(!ctx){
+        ctx = new (window.AudioContext||window.webkitAudioContext)();
+        gain = ctx.createGain();
+        gain.gain.value = cfg.volume;
+        gain.connect(ctx.destination);
+    }
+    if(ctx.state === 'suspended') {
+        ctx.resume();
+    }
+}
+function beep(freq, dur=0.15){ 
+    if(!ctx) return;
+    
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.frequency.value = freq;
+    osc.connect(g); g.connect(gain);
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.linearRampToValueAtTime(0.22*cfg.volume,t+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    osc.start(t);
+    osc.stop(t+dur+0.05);
+}
+function inhaleBeep(){ beep(480,0.15); }
+function exhaleBeep(){ beep(380,0.12); setTimeout(()=>beep(420,0.12),120); }
+function endBeep(){ beep(260,0.6); }
+
+function calculateBPM(inhale, hold1, exhale, hold2) {
+    const cycle = inhale + hold1 + exhale + hold2;
+    return cycle > 0 ? Math.round((60 / cycle) * 10) / 10 : 0;
+}
+
+function updateBPM(){
+  const calculatedBPM = calculateBPM(cfg.inhale, cfg.hold1, cfg.exhale, cfg.hold2);
+  bpmNumber.textContent = calculatedBPM;
+  currentBPMDisplay.value = calculatedBPM;
+}
+
+function loadCfg(){
+  try{
+    const x = JSON.parse(localStorage.getItem(KEY));
+    // אם עברנו מגרסה ישנה עם holdMode, ננקה אותו
+    if (x && x.holdMode) {
+        delete x.holdMode;
+    }
+    return x && x.mode ? {...defaults, ...x} : {...defaults};
+  }catch(e){return {...defaults}}
+}
+function saveCfg(){
+  localStorage.setItem(KEY, JSON.stringify(cfg));
+}
+
+
+/* ** לוגיקת BPM אוטומטי וניהול מצבים ** */
+function updateVisibility(mode) {
+    manualRows.forEach(row => row.style.display = mode === 'manual' ? 'flex' : 'none');
+    autoRows.forEach(row => row.style.display = mode === 'auto' ? 'flex' : 'none');
+    
+    // במצב אוטומטי, החזקות והשאיפה/נשיפה נלקחות מה-BPM הרצוי. 
+    if (mode === 'auto') {
+        const tempCfg = calculateAutoBPM();
+        // הצגת הערכים המחושבים ב-UI (כדי שהמשתמש יראה מה יקרה)
+        inhaleInput.value = tempCfg.inhale.toFixed(2); 
+        hold1Input.value = tempCfg.hold1.toFixed(2);
+        exhaleInput.value = tempCfg.exhale.toFixed(2);
+        hold2Input.value = tempCfg.hold2.toFixed(2);
+    }
+}
+
+function calculateAutoBPM() {
+    const desiredBPM = +desiredBPMInput.value || defaults.desiredBPM;
+    // הגדרת ההחזקה הכוללת קבועה ל-1.0 שניות (0.5 + 0.5) לאחר הסרת השליטה
+    const totalHold = 1.0; 
+    const cycleTime = 60 / desiredBPM;
+    const breathTime = cycleTime - totalHold;
+
+    if (breathTime <= 0) return { inhale: 0, hold1: 0, exhale: 0, hold2: 0 };
+
+    const inhaleTime = breathTime * 0.4;
+    const exhaleTime = breathTime * 0.6;
+    const holdTime = totalHold / 2;
+    
+    return {
+        inhale: Math.round(inhaleTime * 100) / 100,
+        hold1: Math.round(holdTime * 100) / 100,
+        exhale: Math.round(exhaleTime * 100) / 100,
+        hold2: Math.round(holdTime * 100) / 100,
+    };
+}
+
+modeSelector.onchange = (e) => {
+    cfg.mode = e.target.value;
+    updateVisibility(cfg.mode);
+    if (cfg.mode === 'auto') desiredBPMInput.oninput();
+    else inhaleInput.oninput();
+};
+
+desiredBPMInput.oninput = () => {
+    if (cfg.mode === 'auto') {
+        const tempCfg = calculateAutoBPM();
+        // עדכון שדות הקלט הנסתרים/לא רלוונטיים במודל הנוכחי 
+        inhaleInput.value = tempCfg.inhale.toFixed(2);
+        hold1Input.value = tempCfg.hold1.toFixed(2);
+        exhaleInput.value = tempCfg.exhale.toFixed(2);
+        hold2Input.value = tempCfg.hold2.toFixed(2);
+        currentBPMDisplay.value = calculateBPM(tempCfg.inhale, tempCfg.hold1, tempCfg.exhale, tempCfg.hold2);
+    }
+};
+
+
+inhaleInput.oninput = hold1Input.oninput = exhaleInput.oninput = hold2Input.oninput = () => {
+    if (cfg.mode === 'manual') {
+        currentBPMDisplay.value = calculateBPM(+inhaleInput.value, +hold1Input.value, +exhaleInput.value, +hold2Input.value);
+    }
+};
+
+/* ** לוגיקת פתיחת וסגירת חלונות ** */
+function showOverlay(overlay) {
+    if (overlay === settingsOverlay) {
+        durationInput.value = cfg.duration;
+        modeSelector.value = cfg.mode;
+        desiredBPMInput.value = cfg.desiredBPM;
+        
+        inhaleInput.value = cfg.inhale.toFixed(2); 
+        hold1Input.value = cfg.hold1.toFixed(2);
+        exhaleInput.value = cfg.exhale.toFixed(2);
+        hold2Input.value = cfg.hold2.toFixed(2);
+        updateVisibility(cfg.mode);
+        
+        if (cfg.mode === 'auto' && desiredBPMInput) desiredBPMInput.oninput();
+        else currentBPMDisplay.value = calculateBPM(cfg.inhale, cfg.hold1, cfg.exhale, cfg.hold2);
+    }
+    overlay.style.display = "flex";
+}
+
+function hideOverlay(overlay) { overlay.style.display = "none"; }
+
+settingsBtn.onclick = (e)=>{ e.stopPropagation(); showOverlay(settingsOverlay); }
+volumeBtn.onclick = (e)=>{ 
+    e.stopPropagation(); 
+    volSlider.value=cfg.volume; 
+    showOverlay(volumeOverlay);
+}
+
+settingsOverlay.onclick = (e)=>{ if(e.target === settingsOverlay) hideOverlay(settingsOverlay); }
+cancelSettings.onclick = ()=> hideOverlay(settingsOverlay);
+volumeOverlay.onclick = (e)=>{ if(e.target === volumeOverlay) hideOverlay(volumeOverlay); }
+closeVol.onclick = ()=> hideOverlay(volumeOverlay);
+
+
+saveSettings.onclick = ()=>{
+    cfg.duration = +durationInput.value || defaults.duration;
+    cfg.mode = modeSelector.value;
+
+    if (cfg.mode === 'auto') {
+        cfg.desiredBPM = +desiredBPMInput.value || defaults.desiredBPM;
+        const calculatedTimes = calculateAutoBPM();
+        // שמירת הערכים המחושבים כקונפיגורציה הנוכחית 
+        cfg.inhale = calculatedTimes.inhale;
+        cfg.hold1 = calculatedTimes.hold1;
+        cfg.exhale = calculatedTimes.exhale;
+        cfg.hold2 = calculatedTimes.hold2;
+        
+    } else { 
+        cfg.inhale = +inhaleInput.value || defaults.inhale;
+        cfg.hold1 = +hold1Input.value || defaults.hold1;
+        cfg.exhale = +exhaleInput.value || defaults.exhale;
+        cfg.hold2 = +hold2Input.value || defaults.hold2;
+    }
+    
+    saveCfg();
+    updateBPM();
+    totalDurationMs = cfg.duration * 60000;
+    resetAll();
+    hideOverlay(settingsOverlay);
+}; 
+
+volSlider.oninput = ()=>{ 
+    cfg.volume = +volSlider.value; 
+    if(gain) gain.gain.value = cfg.volume; 
+    saveCfg(); 
+}; 
+
+
+/* ========= TIMER / VISUAL (setInterval) ========= */
+let start=null, paused=true, ended=false, intervalRef=null;
+let timeElapsedMs = 0; 
+const TICK_INTERVAL = 16; 
+
+function format(ms){
+    const msRemaining = totalDurationMs - ms;
+    
+    if (msRemaining <= 0) return "00:00";
+
+    const s = Math.floor(msRemaining/1000);
+    const m = Math.floor(s/60);
+    return String(m).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
+}
+
+function updateTimerButton(){
+    if(ended){
+        timerBtn.textContent = "↻"; 
+        timerBtn.setAttribute("data-icon", "reset");
+    } else if(paused){
+        timerBtn.textContent = "▶︎"; 
+        timerBtn.setAttribute("data-icon", "play");
+    } else {
+        // שינוי לכפתור עצירה: ריבוע קטן
+        timerBtn.textContent = "■"; 
+        timerBtn.setAttribute("data-icon", "pause");
+    }
+}
+
+function tick(){
+    if(!paused){
+        timeElapsedMs += TICK_INTERVAL; 
+        timer.textContent = format(timeElapsedMs);
+
+        if(timeElapsedMs >= totalDurationMs){
+            endBeep();
+            ended = true;
+            paused = true;
+            clearInterval(intervalRef);
+            updateTimerButton();
+            timer.textContent = format(0); 
+            return;
+        }
+    }
+    visTick();
+}
+
+timerBtn.onclick = ()=>{
+    ensureAudio(); 
+
+    if(ended){
+        resetAll();
+        startRun();
+        return;
+    }
+
+    if(start === null){
+        startRun();
+    } else {
+        if(paused){
+            paused = false;
+            intervalRef = setInterval(tick, TICK_INTERVAL);
+        } else {
+            paused = true;
+            clearInterval(intervalRef);
+        }
+    }
+    updateTimerButton();
+};
+
+function startRun(){
+    paused = false;
+    ended = false;
+    start = performance.now();
+    timeElapsedMs = 0; 
+    updateTimerButton();
+    intervalRef = setInterval(tick, TICK_INTERVAL); 
+}
+
+/* ========= VISUAL ========= */
+const TOP=80, BOT=320; 
+let lastBeep=-1;
+
+function pos(t){
+    const cycle=cfg.inhale+cfg.hold1+cfg.exhale+cfg.hold2;
+    const x=(t/1000)%cycle; 
+    let a=0;
+    
+    if(x < cfg.inhale){
+        const r=x/cfg.inhale;
+        return BOT - (BOT-TOP)*r;
+    }
+    a+=cfg.inhale;
+    if(x < a+cfg.hold1) return TOP;
+    a+=cfg.hold1;
+    if(x < a+cfg.exhale){
+        const r=(x-a)/cfg.exhale;
+        return TOP + (BOT-TOP)*r;
+    }
+    return BOT;
+}
+
+function visTick(){
+    if(!paused && start){ 
+        dot.setAttribute("cy", pos(timeElapsedMs));
+        
+        const e = timeElapsedMs/1000;
+        const cycle=cfg.inhale+cfg.hold1+cfg.exhale+cfg.hold2;
+        const x=e%cycle;
+        handleBeeps(x);
+    }
+}
+
+function handleBeeps(x){
+    const s=[cfg.inhale,cfg.inhale+cfg.hold1,cfg.inhale+cfg.hold1+cfg.exhale];
+    const cycle=cfg.inhale+cfg.hold1+cfg.exhale+cfg.hold2;
+    const eps=0.06;
+
+    if(Math.abs(x-s[0])<eps && lastBeep!==0){ inhaleBeep(); lastBeep=0; }
+    if(Math.abs(x-s[2])<eps && lastBeep!==2){ exhaleBeep(); lastBeep=2; }
+
+    if(x < 0.05 || (x > cycle - eps && x < cycle + eps)) lastBeep=-1;
+}
+
+function resetAll(){
+    paused=true; ended=false;
+    start=null; 
+    timeElapsedMs = 0; 
+    clearInterval(intervalRef);
+    intervalRef = null;
+    timer.textContent=format(0); 
+    dot.setAttribute("cy", BOT);
+    updateTimerButton(); 
+}
+
+/* ========= INIT ========= */
+updateBPM();
+resetAll(); 
+</script>
+</body>
+</html>

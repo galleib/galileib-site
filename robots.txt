@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /thanks.html
+Disallow: /hrv-app.html
+Sitemap: https://www.galileib.com/sitemap.xml
