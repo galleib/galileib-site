@@ -1,6 +1,8 @@
 (function(){
 /* כתובת המייל שאליה יישלחו הפניות. להחליף כאן, במקום אחד בלבד */
 var EMAIL="info@galileib.com";
+var GAS_URL="https://script.google.com/macros/s/AKfycbxKMGWBilGjkODlRdkMDtDlMWTnD51tX0lUc_712UMyOlrbgPslFk0ceSDq1M1SjWDMwQ/exec"; /* גיליון גוגל */
+var W3_KEY="f29a8968-05c9-4ec5-a2fa-4ee80ca3c159"; /* Web3Forms: מייל התראה */
 var f=document.getElementById("cf");if(!f)return;
 var msg=document.getElementById("cmsg"),btn=f.querySelector("button");
 f.addEventListener("submit",function(e){
@@ -8,9 +10,16 @@ f.addEventListener("submit",function(e){
  if(f.elements["website"].value)return;
  if(EMAIL.indexOf("@")<0){msg.textContent="הטופס עדיין לא מחובר לכתובת מייל.";msg.className="cmsg err";return}
  btn.disabled=true;msg.textContent="שולחים...";msg.className="cmsg";
- fetch("https://formsubmit.co/ajax/"+encodeURIComponent(EMAIL),{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},
-  body:JSON.stringify({"שם":document.getElementById("cn").value,"טלפון":document.getElementById("cp").value,"עמוד":location.pathname,"_subject":"פנייה חדשה מהאתר","_captcha":"false","_template":"table"})})
- .then(function(r){if(!r.ok)throw 0;return r.json()})
+ var N=document.getElementById("cn").value,P=document.getElementById("cp").value,PG=location.pathname;
+ /* שתי דרכים: גיליון גוגל (שומר הכל) ומייל דרך Web3Forms. מצליח אם לפחות אחת הצליחה */
+ new Promise(function(res,rej){
+  var fails=0;function bad(){fails++;if(fails===2)rej(0)}
+  fetch(GAS_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({name:N,phone:P,page:PG,website:""})})
+   .then(function(r){return r.json()}).then(function(j){if(!j||j.ok!==true)throw 0;res()}).catch(bad);
+  fetch("https://api.web3forms.com/submit",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},
+   body:JSON.stringify({access_key:W3_KEY,subject:"פנייה חדשה מהאתר ("+PG+")",from_name:"אתר גל ליב","שם":N,"טלפון":P,"עמוד":PG,botcheck:""})})
+   .then(function(r){return r.json()}).then(function(j){if(!j||j.success!==true)throw 0;res()}).catch(bad);
+ })
  .then(function(){f.reset();msg.textContent="תודה! קיבלנו את פרטיך ונחזור אליך בהקדם.";msg.className="cmsg ok"})
  .catch(function(){msg.textContent="משהו השתבש בשליחה. אפשר לנסות שוב או לפנות אלינו בוואטסאפ.";msg.className="cmsg err"})
  .then(function(){btn.disabled=false});
